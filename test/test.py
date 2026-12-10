@@ -4,14 +4,15 @@
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import Timer, FallingEdge
+from cocotb.triggers import Timer
 
-BIT_TIME = 8680  # 115200 baud at approximately 50 MHz
+BIT_TIME = 8680  # 115200 baud, approximately 50 MHz
 
 
 async def send_uart_byte(dut, data):
-    # UART start bit
-    dut.ui_in.value = 0x00
+
+    # Start bit
+    dut.ui_in.value = 0
     await Timer(BIT_TIME, unit="ns")
 
     # Send 8 data bits, LSB first
@@ -19,36 +20,44 @@ async def send_uart_byte(dut, data):
         dut.ui_in.value = (data >> i) & 1
         await Timer(BIT_TIME, unit="ns")
 
-    # UART stop bit
-    dut.ui_in.value = 0x01
+    # Stop bit
+    dut.ui_in.value = 1
     await Timer(BIT_TIME, unit="ns")
 
 
 async def receive_uart_byte(dut, expected):
-    # Wait for UART TX start bit
-    await FallingEdge(dut.uo_out[0])
 
-    # Check start bit at its midpoint
+    # Wait for TX to become LOW
+    while (int(dut.uo_out.value) & 1) == 1:
+        await Timer(100, unit="ns")
+
+    # Check start bit
     await Timer(BIT_TIME // 2, unit="ns")
-    assert (int(dut.uo_out.value) & 1) == 0, "TX start bit error"
+
+    assert (int(dut.uo_out.value) & 1) == 0, \
+        "TX start bit error"
 
     received = 0
 
-    # Sample 8 data bits
+    # Read 8 data bits
     for i in range(8):
         await Timer(BIT_TIME, unit="ns")
+
         bit_value = int(dut.uo_out.value) & 1
         received |= bit_value << i
 
     # Check stop bit
     await Timer(BIT_TIME, unit="ns")
-    assert (int(dut.uo_out.value) & 1) == 1, "TX stop bit error"
 
-    assert received == expected, (
+    assert (int(dut.uo_out.value) & 1) == 1, \
+        "TX stop bit error"
+
+    assert received == expected, \
         f"Expected {expected:02X}, received {received:02X}"
-    )
 
-    dut._log.info(f"PASS: UART transmitted {received:02X} correctly!")
+    dut._log.info(
+        f"PASS: UART transmitted {received:02X} correctly!"
+    )
 
 
 @cocotb.test()
@@ -56,7 +65,7 @@ async def test_project(dut):
 
     dut._log.info("Starting UART Echo Test")
 
-    # 50 MHz clock = 20 ns period
+    # Generate 50 MHz clock (20 ns period)
     clock = Clock(dut.clk, 20, unit="ns")
     cocotb.start_soon(clock.start())
 
@@ -67,20 +76,21 @@ async def test_project(dut):
     dut.rst_n.value = 0
 
     await Timer(200, unit="ns")
+
     dut.rst_n.value = 1
 
     await Timer(200, unit="ns")
 
     dut._log.info("Sending byte A5")
 
-    # Start checking TX before sending the byte
+    # Start receiver before sending data
     receiver_task = cocotb.start_soon(
         receive_uart_byte(dut, 0xA5)
     )
 
     await send_uart_byte(dut, 0xA5)
 
-    # Wait for transmission verification
+    # Wait for TX verification
     await receiver_task
 
     dut._log.info("UART ECHO TEST PASSED!")
