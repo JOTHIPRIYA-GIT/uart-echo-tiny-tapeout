@@ -1,5 +1,7 @@
 
-module tt_um_jothipriya_git_uart_echo  (
+`default_nettype none
+
+module tt_um_jothipriya_git_uart_echo (
     input  logic       clk,
     input  logic       rst_n,
     input  logic       ena,
@@ -10,7 +12,6 @@ module tt_um_jothipriya_git_uart_echo  (
     output logic [7:0] uio_oe
 );
 
-    // Internal signals
     logic reset;
     logic baud_tick;
     logic baud_x16_tick;
@@ -26,26 +27,24 @@ module tt_um_jothipriya_git_uart_echo  (
     logic tx_done;
     logic tx_pin;
 
-    // Active-low reset
     assign reset = ~rst_n | ~ena;
 
-    // TX baud generator
+    // 50 MHz / 434 = approximately 115200 baud
     baud_generator tx_baud (
         .clk(clk),
         .reset(reset),
-        .divisor(16'd160),
+        .divisor(16'd434),
         .baud_tick(baud_tick)
     );
 
-    // RX 16x baud generator
+    // 50 MHz / 27 = approximately 16 times 115200 baud
     baud_generator rx_baud (
         .clk(clk),
         .reset(reset),
-        .divisor(16'd10),
+        .divisor(16'd27),
         .baud_tick(baud_x16_tick)
     );
 
-    // UART receiver
     uart_rx receiver (
         .clk(clk),
         .reset(reset),
@@ -59,7 +58,6 @@ module tt_um_jothipriya_git_uart_echo  (
         .parity_error(parity_error)
     );
 
-    // Start transmission when a byte is received
     always_ff @(posedge clk) begin
         if (reset)
             tx_start <= 1'b0;
@@ -67,7 +65,6 @@ module tt_um_jothipriya_git_uart_echo  (
             tx_start <= rx_valid;
     end
 
-    // UART transmitter
     uart_tx transmitter (
         .clk(clk),
         .reset(reset),
@@ -80,12 +77,16 @@ module tt_um_jothipriya_git_uart_echo  (
         .tx_done(tx_done)
     );
 
-    // UART TX output
     assign uo_out[0] = tx_pin;
     assign uo_out[7:1] = 7'b0;
 
-    // Unused bidirectional pins
     assign uio_out = 8'b0;
     assign uio_oe  = 8'b0;
 
+    logic unused;
+    assign unused = &{uio_in, rx_busy, framing_error,
+                      parity_error, tx_busy, tx_done, 1'b0};
+
 endmodule
+
+`default_nettype wire
