@@ -1,4 +1,4 @@
-
+\
 # SPDX-FileCopyrightText: © 2024 Tiny Tapeout
 # SPDX-License-Identifier: Apache-2.0
 
@@ -93,8 +93,12 @@ async def test_project(dut):
     # Debug: Check the byte captured by UART RX
     await Timer(100, unit="ns")
 
+    rx_value = int(
+        dut.user_project.receiver.rx_data.value
+    )
+
     dut._log.info(
-        f"DEBUG: RX captured = {int(dut.receiver.rx_data.value):02X}"
+        f"DEBUG: RX captured = {rx_value:02X}"
     )
 
     # Wait for TX verification
