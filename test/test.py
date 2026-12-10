@@ -6,7 +6,7 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import Timer
 
-BIT_TIME = 8680  # 115200 baud, approximately 50 MHz
+BIT_TIME = 8680  # Approximately 115200 baud at 50 MHz
 
 
 async def send_uart_byte(dut, data):
@@ -65,7 +65,7 @@ async def test_project(dut):
 
     dut._log.info("Starting UART Echo Test")
 
-    # Generate 50 MHz clock (20 ns period)
+    # Generate 50 MHz clock
     clock = Clock(dut.clk, 20, unit="ns")
     cocotb.start_soon(clock.start())
 
@@ -83,12 +83,19 @@ async def test_project(dut):
 
     dut._log.info("Sending byte A5")
 
-    # Start receiver before sending data
+    # Start receiver before sending
     receiver_task = cocotb.start_soon(
         receive_uart_byte(dut, 0xA5)
     )
 
     await send_uart_byte(dut, 0xA5)
+
+    # Debug: Check the byte captured by UART RX
+    await Timer(100, unit="ns")
+
+    dut._log.info(
+        f"DEBUG: RX captured = {int(dut.receiver.rx_data.value):02X}"
+    )
 
     # Wait for TX verification
     await receiver_task
