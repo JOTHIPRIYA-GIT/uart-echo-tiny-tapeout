@@ -1,40 +1,86 @@
+
 # SPDX-FileCopyrightText: © 2024 Tiny Tapeout
 # SPDX-License-Identifier: Apache-2.0
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles
+from cocotb.triggers import Timer, FallingEdge
+
+BIT_TIME = 8680  # 115200 baud at approximately 50 MHz
+
+
+async def send_uart_byte(dut, data):
+    # UART start bit
+    dut.ui_in.value = 0x00
+    await Timer(BIT_TIME, unit="ns")
+
+    # Send 8 data bits, LSB first
+    for i in range(8):
+        dut.ui_in.value = (data >> i) & 1
+        await Timer(BIT_TIME, unit="ns")
+
+    # UART stop bit
+    dut.ui_in.value = 0x01
+    await Timer(BIT_TIME, unit="ns")
+
+
+async def receive_uart_byte(dut, expected):
+    # Wait for UART TX start bit
+    await FallingEdge(dut.uo_out[0])
+
+    # Check start bit at its midpoint
+    await Timer(BIT_TIME // 2, unit="ns")
+    assert (int(dut.uo_out.value) & 1) == 0, "TX start bit error"
+
+    received = 0
+
+    # Sample 8 data bits
+    for i in range(8):
+        await Timer(BIT_TIME, unit="ns")
+        bit_value = int(dut.uo_out.value) & 1
+        received |= bit_value << i
+
+    # Check stop bit
+    await Timer(BIT_TIME, unit="ns")
+    assert (int(dut.uo_out.value) & 1) == 1, "TX stop bit error"
+
+    assert received == expected, (
+        f"Expected {expected:02X}, received {received:02X}"
+    )
+
+    dut._log.info(f"PASS: UART transmitted {received:02X} correctly!")
 
 
 @cocotb.test()
 async def test_project(dut):
-    dut._log.info("Start")
 
-    # Set the clock period to 10 us (100 KHz)
-    clock = Clock(dut.clk, 10, unit="us")
+    dut._log.info("Starting UART Echo Test")
+
+    # 50 MHz clock = 20 ns period
+    clock = Clock(dut.clk, 20, unit="ns")
     cocotb.start_soon(clock.start())
 
     # Reset
-    dut._log.info("Reset")
     dut.ena.value = 1
-    dut.ui_in.value = 0
+    dut.ui_in.value = 1
     dut.uio_in.value = 0
     dut.rst_n.value = 0
-    await ClockCycles(dut.clk, 10)
+
+    await Timer(200, unit="ns")
     dut.rst_n.value = 1
 
-    dut._log.info("Test project behavior")
+    await Timer(200, unit="ns")
 
-    # Set the input values you want to test
-    dut.ui_in.value = 20
-    dut.uio_in.value = 30
+    dut._log.info("Sending byte A5")
 
-    # Wait for one clock cycle to see the output values
-    await ClockCycles(dut.clk, 1)
+    # Start checking TX before sending the byte
+    receiver_task = cocotb.start_soon(
+        receive_uart_byte(dut, 0xA5)
+    )
 
-    # The following assersion is just an example of how to check the output values.
-    # Change it to match the actual expected output of your module:
-    assert dut.uo_out.value == 50
+    await send_uart_byte(dut, 0xA5)
 
-    # Keep testing the module by changing the input values, waiting for
-    # one or more clock cycles, and asserting the expected output values.
+    # Wait for transmission verification
+    await receiver_task
+
+    dut._log.info("UART ECHO TEST PASSED!")
