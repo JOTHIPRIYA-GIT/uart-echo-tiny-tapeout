@@ -1,20 +1,34 @@
-<!---
 
-This file is used to generate your project datasheet. Please fill in the information below and delete any unused
-sections.
-
-You can also include images in this folder and reference them in the markdown. Each image must be less than
-512 kb in size, and the combined size of all images must be less than 1 MB.
--->
+# UART Echo
 
 ## How it works
 
-Explain how your project works
+This project implements an 8-bit UART Echo system using SystemVerilog.
+
+The design operates with a 50 MHz clock and a baud rate of 115200 bps using 8-N-1 UART communication.
+
+The UART receiver monitors the RX input pin (ui[0]) and receives serial data one bit at a time. It synchronizes the incoming signal, detects the start bit, and collects the eight data bits.
+
+After receiving a valid byte, the UART transmitter sends the same byte through the TX output pin (uo[0]).
+
+The design uses the following modules:
+- baud_generator.sv: Generates UART timing ticks.
+- uart_rx.sv: Receives serial data.
+- uart_tx.sv: Transmits serial data.
+- tiny_tapeout_top.sv: Connects the UART modules to the Tiny Tapeout interface.
 
 ## How to test
 
-Explain how to use your project
+1. Connect a UART-compatible serial interface to the Tiny Tapeout chip.
+2. Connect the UART transmitter (TX) of the serial interface to ui[0] (UART RX).
+3. Connect the UART receiver (RX) of the serial interface to uo[0] (UART TX).
+4. Ensure a common ground and compatible I/O voltage levels.
+5. Configure serial communication to 115200 baud, 8 data bits, no parity, and 1 stop bit (8-N-1).
+6. Send an 8-bit byte through the serial interface.
+7. Verify that the same byte is received back through UART TX.
+
+The design was simulated in Vivado using a SystemVerilog testbench. The test successfully transmitted and received the test byte 0xA5.
 
 ## External hardware
 
-List external hardware used in your project (e.g. PMOD, LED display, etc), if any
+A UART-compatible USB-to-serial interface or serial host is required for external communication testing. No additional external hardware is required by the RTL itself.
