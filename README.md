@@ -1,42 +1,92 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+# UART Echo – Tiny Tapeout
 
-# Tiny Tapeout Verilog Project Template
+![GDS](../../workflows/gds/badge.svg)
+![Docs](../../workflows/docs/badge.svg)
+![Test](../../workflows/test/badge.svg)
+![FPGA](../../workflows/fpga/badge.svg)
 
-- [Read the documentation for project](docs/info.md)
+## Project Overview
 
-## What is Tiny Tapeout?
+**UART Echo** is a digital hardware design implemented using SystemVerilog for the Tiny Tapeout platform.
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+The design receives an 8-bit serial data byte through the UART receiver and transmits the same byte back through the UART transmitter.
 
-To learn more and get started, visit https://tinytapeout.com.
+It operates with a 50 MHz clock and a UART baud rate of 115200.
 
-## Set up your Verilog project
+## Features
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+- UART serial data reception
+- 8-bit data transmission
+- UART echo functionality
+- 115200 baud rate
+- SystemVerilog RTL implementation
+- Designed for a 1×1 Tiny Tapeout tile
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+## How It Works
 
-## Enable GitHub actions to build the results page
+1. The UART receiver receives serial data through the RX input.
+2. The received 8-bit byte is processed by the design.
+3. The UART transmitter sends the same byte through the TX output.
+4. This creates a UART loopback-style echo operation.
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
+## Pin Configuration
 
-## Resources
+| Tiny Tapeout Pin | Function |
+|---|---|
+| `ui[0]` | UART RX |
+| `uo[0]` | UART TX |
+| `ui[7:1]` | Unused |
+| `uo[7:1]` | Unused |
+| `uio[7:0]` | Unused |
 
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
+## Design Specifications
 
-## What next?
+| Parameter | Value |
+|---|---|
+| Design name | UART Echo |
+| Language | SystemVerilog |
+| Clock frequency | 50 MHz |
+| Baud rate | 115200 |
+| Data width | 8 bits |
+| Tile size | 1×1 |
+| Top module | `tt_um_jothipriya_git_uart_echo` |
 
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+## Source Files
+
+- `baud_generator.sv` – Generates UART timing ticks.
+- `uart_rx.sv` – Receives UART serial data.
+- `uart_tx.sv` – Transmits UART serial data.
+- `tiny_tapeout_top.sv` – Top-level Tiny Tapeout module.
+
+## Testing and Verification
+
+The design was tested using a Cocotb-based testbench.
+
+The UART test successfully verified transmission of the test byte `0xA5`.
+
+The GitHub Actions test and GDS workflows completed successfully for the latest tested revision.
+
+## Tools and Technologies
+
+- SystemVerilog
+- Xilinx Vivado
+- Cocotb
+- Icarus Verilog
+- LibreLane
+- GitHub Actions
+- Tiny Tapeout
+
+## About Tiny Tapeout
+
+Tiny Tapeout is an educational project that makes it easier to design and manufacture small digital and analog circuits on real silicon.
+
+- [Tiny Tapeout Website](https://tinytapeout.com/)
+- [Tiny Tapeout Documentation](https://tinytapeout.com/)
+- [Submit a Design](https://app.tinytapeout.com/)
+- [Tiny Tapeout FAQ](https://tinytapeout.com/faq/)
+
+---
+
+**Author:** JOTHIPRIYA-GIT
+
+**Project:** UART Echo
